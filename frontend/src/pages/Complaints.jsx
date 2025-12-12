@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import api from '../api';
 import Navbar from '../components/Navbar';
 import Toast from '../components/Toast';
+import StatusBadge from '../components/StatusBadge';
+import { socket, connectSocket, disconnectSocket } from '../socket';
 import '../App.css';
 
 function ComplaintDetailsModal({ complaint, onClose, onCloseComplaint }) {
@@ -17,8 +19,13 @@ function ComplaintDetailsModal({ complaint, onClose, onCloseComplaint }) {
           })}
         </div>
         <div style={{ marginBottom: 18 }}>
-          <span className={`badge ${complaint.status === 'Open' ? 'open' : 'closed'}`}>{complaint.status}</span>
+          <StatusBadge status={complaint.status} priority={complaint.priority} />
         </div>
+        {complaint.category && (
+          <div style={{ marginBottom: 18 }}>
+            <span style={{ fontSize: '0.875rem', color: 'var(--gray-600)', fontWeight: 600 }}>Category: {complaint.category}</span>
+          </div>
+        )}
         {complaint.status === 'Open' && (
           <button className="btn" style={{ width: '100%', marginBottom: 12 }} onClick={() => onCloseComplaint(complaint._id)}>
             Mark as Closed
@@ -35,7 +42,7 @@ export default function Complaints() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [form, setForm] = useState({ title: '', description: '' });
+  const [form, setForm] = useState({ title: '', description: '', priority: 'Medium', category: 'Other' });
   const [submitting, setSubmitting] = useState(false);
   const [filter, setFilter] = useState('');
   const [selected, setSelected] = useState(null);
@@ -52,7 +59,7 @@ export default function Complaints() {
         setComplaints([
           { _id: 'dummy1', title: 'Leaking Tap', description: 'The kitchen tap is leaking continuously.', status: 'Open', createdAt: new Date().toISOString() },
           { _id: 'dummy2', title: 'Noisy Neighbors', description: 'Loud music from apartment 302 every night.', status: 'Closed', createdAt: new Date(Date.now() - 86400000).toISOString() },
-          { _id: 'dummy3', title: 'Broken Elevator', description: 'Elevator A is not working since yesterday.', status: 'Open', createdAt: new Date(Date.now() - 2*86400000).toISOString() }
+          { _id: 'dummy3', title: 'Broken Elevator', description: 'Elevator A is not working since yesterday.', status: 'Open', createdAt: new Date(Date.now() - 2 * 86400000).toISOString() }
         ]);
       }
     } catch (err) {
@@ -61,7 +68,7 @@ export default function Complaints() {
       setComplaints([
         { _id: 'dummy1', title: 'Leaking Tap', description: 'The kitchen tap is leaking continuously.', status: 'Open', createdAt: new Date().toISOString() },
         { _id: 'dummy2', title: 'Noisy Neighbors', description: 'Loud music from apartment 302 every night.', status: 'Closed', createdAt: new Date(Date.now() - 86400000).toISOString() },
-        { _id: 'dummy3', title: 'Broken Elevator', description: 'Elevator A is not working since yesterday.', status: 'Open', createdAt: new Date(Date.now() - 2*86400000).toISOString() }
+        { _id: 'dummy3', title: 'Broken Elevator', description: 'Elevator A is not working since yesterday.', status: 'Open', createdAt: new Date(Date.now() - 2 * 86400000).toISOString() }
       ]);
     } finally {
       setLoading(false);
@@ -70,6 +77,34 @@ export default function Complaints() {
 
   useEffect(() => {
     fetchComplaints(filter);
+
+    // Connect to Socket.IO
+    connectSocket();
+
+    // Listen for real-time complaint creation
+    socket.on('complaint:created', (newComplaint) => {
+      console.log('🔔 New complaint received:', newComplaint);
+      setComplaints(prev => [newComplaint, ...prev]);
+      setSuccess('New complaint added in real-time!');
+      setTimeout(() => setSuccess(''), 3000);
+    });
+
+    // Listen for real-time complaint updates
+    socket.on('complaint:updated', (updatedComplaint) => {
+      console.log('🔔 Complaint updated:', updatedComplaint);
+      setComplaints(prev => prev.map(c =>
+        c._id === updatedComplaint._id ? updatedComplaint : c
+      ));
+      setSuccess('Complaint updated in real-time!');
+      setTimeout(() => setSuccess(''), 3000);
+    });
+
+    // Cleanup on unmount
+    return () => {
+      socket.off('complaint:created');
+      socket.off('complaint:updated');
+      disconnectSocket();
+    };
     // eslint-disable-next-line
   }, [filter]);
 
@@ -134,6 +169,36 @@ export default function Complaints() {
                 style={{ minHeight: 120, width: '100%', boxSizing: 'border-box' }}
               />
             </div>
+            <div className="form-group">
+              <label className="form-label">Priority</label>
+              <select
+                name="priority"
+                value={form.priority}
+                onChange={handleChange}
+                className="form-select"
+                required
+              >
+                <option value="Low">Low</option>
+                <option value="Medium">Medium</option>
+                <option value="High">High</option>
+              </select>
+            </div>
+            <div className="form-group">
+              <label className="form-label">Category</label>
+              <select
+                name="category"
+                value={form.category}
+                onChange={handleChange}
+                className="form-select"
+                required
+              >
+                <option value="Plumbing">Plumbing</option>
+                <option value="Electrical">Electrical</option>
+                <option value="Maintenance">Maintenance</option>
+                <option value="Cleaning">Cleaning</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
             <button type="submit" className="btn" disabled={submitting}>
               {submitting ? 'Submitting...' : 'Submit Complaint'}
             </button>
@@ -161,8 +226,13 @@ export default function Complaints() {
               <div key={c._id} className="card" style={{ minHeight: 160 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                   <h3 style={{ fontWeight: 700, fontSize: 18, color: '#6366f1' }}>{c.title}</h3>
-                  <span className={`badge ${c.status === 'Open' ? 'open' : 'closed'}`}>{c.status}</span>
+                  <StatusBadge status={c.status} priority={c.priority} />
                 </div>
+                {c.category && (
+                  <p style={{ fontSize: '0.875rem', color: 'var(--gray-500)', marginBottom: 8 }}>
+                    📁 {c.category}
+                  </p>
+                )}
                 <button className="btn" style={{ width: '100%', marginTop: 8 }} onClick={() => setSelected(c)}>
                   View Details
                 </button>

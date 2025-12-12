@@ -5,7 +5,7 @@ import api from '../api';
 import '../App.css';
 
 export default function Register() {
-  const [form, setForm] = useState({ name: '', email: '', password: '' });
+  const [form, setForm] = useState({ name: '', email: '', password: '', role: 'tenant', apartment: '', phone: '' });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -27,9 +27,13 @@ export default function Register() {
 
       localStorage.setItem('token', res.data.token);
       localStorage.setItem('user', JSON.stringify(res.data.user));
+      localStorage.setItem('role', res.data.user.role);
 
       setSuccess('Registration successful! Redirecting...');
-      setTimeout(() => navigate('/dashboard'), 1200);
+
+      // Redirect based on role
+      const redirectPath = res.data.user.role === 'admin' ? '/admin/dashboard' : '/dashboard';
+      setTimeout(() => navigate(redirectPath), 1200);
     } catch (err) {
       setError(err.response?.data?.message || 'Registration failed');
     } finally {
@@ -79,6 +83,44 @@ export default function Register() {
               className="form-input"
               required
               minLength={6}
+            />
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">Role</label>
+            <select
+              name="role"
+              value={form.role}
+              onChange={handleChange}
+              className="form-select"
+              required
+            >
+              <option value="tenant">Tenant</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">Apartment (Optional)</label>
+            <input
+              type="text"
+              name="apartment"
+              value={form.apartment}
+              onChange={handleChange}
+              placeholder="e.g., A-101"
+              className="form-input"
+            />
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">Phone (Optional)</label>
+            <input
+              type="tel"
+              name="phone"
+              value={form.phone}
+              onChange={handleChange}
+              placeholder="Your contact number"
+              className="form-input"
             />
           </div>
 

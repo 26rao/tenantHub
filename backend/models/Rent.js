@@ -5,8 +5,13 @@ const RentSchema = new mongoose.Schema({
   month: { type: Number, required: true },
   year: { type: Number, required: true },
   amount: { type: Number, required: true },
-  status: { type: String, enum: ['Paid', 'Unpaid'], default: 'Unpaid' },
+  status: { type: String, enum: ['Paid', 'Unpaid', 'Overdue'], default: 'Unpaid' },
+  dueDate: { type: Date },
   paidOn: { type: Date },
+  lateFee: { type: Number, default: 0 },
+  paymentMethod: { type: String },
+  transactionId: { type: String },
+  receiptUrl: { type: String },
   createdAt: { type: Date, default: Date.now }
 });
 

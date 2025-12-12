@@ -22,8 +22,10 @@ export default function Login() {
       const res = await api.post('/auth/login', form);
       localStorage.setItem('token', res.data.token);
       localStorage.setItem('user', JSON.stringify(res.data.user));
+      localStorage.setItem('role', res.data.user.role);
       setSuccess('Login successful! Redirecting...');
-      setTimeout(() => navigate('/dashboard'), 1200);
+      const redirectPath = res.data.user.role === 'admin' ? '/admin/dashboard' : '/dashboard';
+      setTimeout(() => navigate(redirectPath), 1200);
     } catch (err) {
       setError(err.response?.data?.message || 'Login failed');
     } finally {

@@ -75,21 +75,7 @@ npm install -g vercel
 6. **Build Command:** Leave empty
 7. **Output Directory:** Leave empty
 
-### 3.3 Configure Environment Variables
-
-In Vercel project settings, add these environment variables:
-
-```
-MONGO_URI=mongodb+srv://username:password@cluster0.xxxxx.mongodb.net/tenantHub?retryWrites=true&w=majority
-JWT_SECRET=your_super_secret_jwt_key_here_min_32_chars
-NODE_ENV=production
-```
-
-**Generate JWT_SECRET:**
-```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-```
-
+### 3.3 Set up env features
 ### 3.4 Deploy
 - Click "Deploy"
 - Wait for deployment to complete
